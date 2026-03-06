@@ -61,7 +61,7 @@ MS2 Computer Programming 1
 
 **Directory Description**
 
-MotorPHPayroll.java
+**MotorPHPayroll.java**
 Contains the complete payroll system implementation including authentication, data processing, payroll computation, and result display.
 
 **resources**
@@ -258,19 +258,7 @@ Payroll records are generated only for June to December
 
 These constraints demonstrate the ability to implement a complete payroll system using structured procedural programming.
 
-**XML Configuration File**
-
-The system includes a configuration file:
-payroll_config.xml
-
-This file stores system parameters such as:
-* Work schedule
-* Grace period
-* Payroll deduction rates
-
-Separating configuration from program logic improves maintainability and system flexibility.
-
-Conclusion
+**Conclusion**
 
 The MotorPH Payroll Processing System demonstrates the implementation of a structured payroll computation algorithm using Java. The system integrates CSV data processing, time-based attendance computation, salary calculation, and government deduction handling into a single modular application.
 
