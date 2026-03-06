@@ -1,7 +1,6 @@
 package com.mycompany.motorphpayroll;
 
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.FileReader;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -9,14 +8,27 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 
+/**
+ * MotorPH Payroll Processing System
+ *
+ * This program processes payroll using employee and attendance datasets.
+ * It reads CSV records, computes working hours, calculates salaries,
+ * applies government deductions, and displays payroll summaries.
+ *
+ * The program follows a modular procedural design where each method
+ * handles a specific payroll processing responsibility.
+ */
 public class MotorPHPayroll {
 
-    // File locations for employee and attendance datasets
+    // File locations of employee and attendance datasets
     static String empFile = "resources/MotorPH_Employee Data - Employee Details.csv";
-    static String attFile = "resources/MotorPH_Employee Data - Attendance Record.csv";   
+    static String attFile = "resources/MotorPH_Employee Data - Attendance Record.csv";
 
-    // Employee menu
-    // Allows an employee to enter their employee number      and view their payroll details.
+    /**
+     * Displays the employee access menu.
+     * Employees can enter their employee number
+     * to view their payroll details.
+     */
     static void employeeMenu(Scanner sc) {
 
         System.out.println("\n1. Enter your employee number");
@@ -30,16 +42,17 @@ public class MotorPHPayroll {
             String empNum = sc.nextLine().trim();
 
             processEmployeePayroll(empNum);
-        }
-        else {
+
+        } else {
             System.out.print("\nIncorrect Input!");
         }
     }
 
-    // Payroll staff menu.
-    // Payroll staff can choose to compute payroll for:
-    //  - One employee
-    //  - All employees in the dataset
+    /**
+     * Displays the payroll staff menu.
+     * Payroll staff can compute payroll for a single employee
+     * or for all employees in the dataset.
+     */
     static void payrollMenu(Scanner sc) {
 
         System.out.println("\n1. Process Payroll");
@@ -66,13 +79,16 @@ public class MotorPHPayroll {
 
                 processAllEmployees();
             }
-        }
-        else {
-            System.out.print("\nIncorrect Input! ");
+
+        } else {
+            System.out.print("\nIncorrect Input!");
         }
     }
 
-    // Retrieves employee information from the employee dataset and triggers payroll computation for that employee.
+    /**
+     * Retrieves employee information from the employee dataset
+     * and triggers payroll computation for that employee.
+     */
     static void processEmployeePayroll(String empNum) {
 
         try (BufferedReader br = new BufferedReader(new FileReader(empFile))) {
@@ -85,6 +101,7 @@ public class MotorPHPayroll {
 
                 if (line.trim().isEmpty()) continue;
 
+                // Split CSV row while preserving quoted fields
                 String[] data = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
 
                 if (!data[0].trim().equals(empNum)) continue;
@@ -101,6 +118,7 @@ public class MotorPHPayroll {
                 System.out.println("Birthday: " + birthday);
                 System.out.printf("Hourly Rate: %.2f\n", hourlyRate);
 
+                // Begin payroll computation for this employee
                 computePayroll(empNum, hourlyRate);
                 return;
             }
@@ -112,12 +130,16 @@ public class MotorPHPayroll {
         }
     }
 
-    //Processes payroll for every employee listed in the employee dataset.
+    /**
+     * Processes payroll for every employee listed
+     * in the employee dataset.
+     */
     static void processAllEmployees() {
 
         try (BufferedReader br = new BufferedReader(new FileReader(empFile))) {
 
-            br.readLine();
+            br.readLine(); // Skip CSV header
+
             String line;
 
             while ((line = br.readLine()) != null) {
@@ -128,6 +150,7 @@ public class MotorPHPayroll {
 
                 String empNum = data[0].trim();
 
+                // Compute payroll for each employee
                 processEmployeePayroll(empNum);
             }
 
@@ -136,19 +159,25 @@ public class MotorPHPayroll {
         }
     }
 
-    // Core payroll computation method.
-    //  For each month (June–December):
-    //  - Reads attendance records
-    //  - Computes total hours worked
-    //  - Calculates gross salary
-    //  - Applies deductions
-    //  - Displays payroll results
+    /**
+     * Core payroll computation method.
+     *
+     * For each month (June–December 2024), the system:
+     * - Reads attendance records
+     * - Computes hours worked
+     * - Splits hours into payroll cutoffs
+     * - Calculates gross salary
+     * - Applies government deductions
+     * - Displays payroll results
+     */
     static void computePayroll(String empNum, double rate) {
 
         DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("H:mm");
 
+        // Iterate through payroll months
         for (int month = 6; month <= 12; month++) {
 
+            // Separate working hours for payroll cutoffs
             double firstHalfHours = 0;
             double secondHalfHours = 0;
 
@@ -156,7 +185,8 @@ public class MotorPHPayroll {
 
             try (BufferedReader br = new BufferedReader(new FileReader(attFile))) {
 
-                br.readLine();
+                br.readLine(); // Skip CSV header
+
                 String line;
 
                 while ((line = br.readLine()) != null) {
@@ -178,8 +208,10 @@ public class MotorPHPayroll {
                     LocalTime login = LocalTime.parse(data[4].trim(), timeFormat);
                     LocalTime logout = LocalTime.parse(data[5].trim(), timeFormat);
 
+                    // Convert timestamps to valid working hours
                     double hours = computeHours(login, logout);
 
+                    // Assign hours to payroll cutoff
                     if (day <= 15)
                         firstHalfHours += hours;
                     else
@@ -190,9 +222,11 @@ public class MotorPHPayroll {
                 System.out.println("Error reading attendance file.");
             }
 
+            // Gross salary computation
             double firstGross = firstHalfHours * rate;
             double secondGross = secondHalfHours * rate;
 
+            // Government deductions
             double sss = computeSSS(firstGross + secondGross);
             double philhealth = computePhilHealth(firstGross + secondGross);
             double pagibig = computePagIbig(firstGross + secondGross);
@@ -224,13 +258,20 @@ public class MotorPHPayroll {
         }
     }
 
-    //Computes valid work hours between login and logout.
-    //Only hours between 8:00 AM and 5:00 PM are counted.
+    /**
+     * Computes valid working hours between login and logout.
+     * Business rules:
+     * - Official work schedule: 8:00 AM – 5:00 PM
+     * - Maximum payable hours: 8 hours
+     * - Grace period for late login: 10 minutes
+     */
     static double computeHours(LocalTime login, LocalTime logout) {
+
         LocalTime start = LocalTime.of(8, 0);
         LocalTime grace = LocalTime.of(8, 10);
         LocalTime end = LocalTime.of(17, 0);
 
+        // Cap logout at official end time
         if (logout.isAfter(end))
             logout = end;
 
@@ -239,19 +280,22 @@ public class MotorPHPayroll {
         if (minutesWorked <= 0)
             return 0;
 
+        // Deduct lunch break if employee worked long enough
         if (minutesWorked > 60)
             minutesWorked -= 60;
 
         double hours = minutesWorked / 60.0;
 
+        // Grace period rule
         if (!login.isAfter(grace))
             return 8.0;
 
         return Math.min(hours, 8.0);
     }
 
-    //Computes SSS Contribution
+    // Computes SSS contribution based on salary brackets
     static double computeSSS(double salary) {
+
         if (salary <= 3250)
             return 135;
         else if (salary <= 3750)
@@ -260,22 +304,25 @@ public class MotorPHPayroll {
             return 1125;
     }
 
-    //Computes PhilHealth Contribution
+    // Computes employee share of PhilHealth contribution
     static double computePhilHealth(double salary) {
+
         double premium = salary * 0.03;
         return premium / 2;
     }
 
-    //Computes Pag-Ibig Contribution
+    // Computes Pag-IBIG contribution with salary cap
     static double computePagIbig(double salary) {
+
         if (salary <= 1500)
             return salary * 0.01;
         else
             return Math.min(salary * 0.02, 100);
     }
 
-    //Computes withholding tax
+    // Computes withholding tax based on tax brackets
     static double computeTax(double taxableIncome) {
+
         if (taxableIncome <= 20832)
             return 0;
         else if (taxableIncome < 33333)
@@ -286,8 +333,11 @@ public class MotorPHPayroll {
             return 10833 + (taxableIncome - 66667) * 0.30;
     }
 
-    // Main entry point of the program
-    // Handles user authentication and redirects to the correct access menu
+    /**
+     * Program entry point.
+     * Handles user authentication and redirects
+     * the user to the appropriate menu.
+     */
     public static void main(String[] args) {
 
         Scanner sc = new Scanner(System.in);
@@ -306,7 +356,7 @@ public class MotorPHPayroll {
             return;
         }
 
-        // Redirect user to the correct access role
+        // Redirect user to appropriate menu
         if (username.equals("employee")) {
             employeeMenu(sc);
         } else {
