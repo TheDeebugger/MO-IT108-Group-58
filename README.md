@@ -5,6 +5,9 @@ MotorPH Payroll Processing System
 Dether Dacuma
 BSIT – Networks and Cybersecurity
 
+**Project Plan and Effort Estimate**
+https://docs.google.com/spreadsheets/d/17h8lHv4pN2PZas2g5JwrTs8MQHHjm6edvUmWkcePEto/edit?gid=2134013708#gid=2134013708
+
 **System Overview**
 
 The MotorPH Payroll Processing System is a Java based program that automates employee salary computation using attendance records and predefined government deduction rules.
