@@ -142,6 +142,9 @@ public class MotorPHPayroll {
 
                             } else if (sub == 3) {
                                 return;
+                                
+                            } else {
+                                System.out.println("\nInput error: Please input 1, 2, or 3 and try again.");
                             }
 
                         } catch (NumberFormatException e) {
