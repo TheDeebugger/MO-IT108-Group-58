@@ -87,7 +87,7 @@ public class MotorPHPayroll {
             if (choice == 1) {
                 System.out.print("\nEnter employee number: ");
                 String empNum = sc.nextLine().trim();
-                processEmployeeInfo(empNum, sc);
+                processEmployeeInfo(empNum, sc, true);
                 break;
             } else if (choice == 2) {
                 break;
@@ -121,7 +121,7 @@ public class MotorPHPayroll {
                         System.out.print("\nEnter employee number: ");
                         String empNum = sc.nextLine().trim();
 
-                        double rate = processEmployeeInfo(empNum, sc);
+                        double rate = processEmployeeInfo(empNum, sc, false);
 
                         if (rate != -1) {
                             computePayroll(empNum, rate);
@@ -151,21 +151,25 @@ public class MotorPHPayroll {
      */
     static int readMenuChoice(Scanner sc) {
 
-        String input = sc.nextLine().trim();
+        while (true) {
+            String input = sc.nextLine().trim();
 
-        try {
-            return Integer.parseInt(input);
-        } catch (NumberFormatException e) {
-            System.out.println("\nInput error: Please enter a valid number.");
-            return -1;
+            try {
+                return Integer.parseInt(input);
+            } catch (NumberFormatException e) {
+                System.out.println("\nInput error: " + e.getMessage());
+                System.out.print("\nPlease enter a valid number: ");
+                return -1;
+            }
         }
     }
 
     /**
-     * Finds and displays employee information based on employee number.
+     * Finds employee information based on employee number.
      * Returns the hourly rate if found.
+     * The employee details are displayed only when requested.
      */
-    static double processEmployeeInfo(String empNum, Scanner sc) {
+    static double processEmployeeInfo(String empNum, Scanner sc, boolean showDetails) {
 
         while (true) {
             String[] employee = findEmployeeByNumber(empNum);
@@ -176,16 +180,18 @@ public class MotorPHPayroll {
                 String birthday = employee[3].trim();
                 double hourlyRate = Double.parseDouble(employee[18].trim());
 
-                System.out.println("\n--------------------------------");
-                System.out.println("Employee #: " + empNum);
-                System.out.println("Employee Name: " + lastName + ", " + firstName);
-                System.out.println("Birthday: " + birthday);
+                if (showDetails) {
+                    System.out.println("\n--------------------------------");
+                    System.out.println("Employee #: " + empNum);
+                    System.out.println("Employee Name: " + lastName + ", " + firstName);
+                    System.out.println("Birthday: " + birthday);
+                }
 
                 return hourlyRate;
             }
 
             System.out.println("\nEmployee number not found.");
-            System.out.println("1. Enter again");
+            System.out.println("\n1. Enter again");
             System.out.println("2. Exit\n");
 
             int choice = readMenuChoice(sc);
@@ -216,6 +222,26 @@ public class MotorPHPayroll {
     }
 
     /**
+     * Displays the employee header before payroll computation.
+     */
+    static void displayEmployeeHeader(String empNum) {
+
+        String[] employee = findEmployeeByNumber(empNum);
+
+        if (employee != null) {
+            String firstName = employee[2].trim();
+            String lastName = employee[1].trim();
+            String birthday = employee[3].trim();
+
+            System.out.println("\n==================================================");
+            System.out.println("Employee #: " + empNum);
+            System.out.println("Employee Name: " + lastName + ", " + firstName);
+            System.out.println("Birthday: " + birthday);
+            System.out.println("==================================================");
+        }
+    }
+
+    /**
      * Processes payroll for all employees in the employee dataset.
      */
     static void processAllEmployees() {
@@ -228,15 +254,23 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Computes payroll for one employee using dynamic payroll periods.
+     * Computes payroll for one employee.
      *
-     * Attendance records are grouped by actual year and month found in the file.
+     * June to December 2024 are always shown for each employee.
+     * Additional future months found in attendance records are also shown.
      * Deductions are computed using the combined first and second cutoff gross pay.
      */
     static void computePayroll(String empNum, double rate) {
 
         DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("H:mm");
         TreeMap<YearMonth, double[]> payrollPeriods = new TreeMap<>();
+
+        int baseYear = 2024;
+
+        for (int month = 6; month <= 12; month++) {
+            YearMonth period = YearMonth.of(baseYear, month);
+            payrollPeriods.put(period, new double[2]);
+        }
 
         for (String[] data : attendanceData) {
 
@@ -251,10 +285,7 @@ public class MotorPHPayroll {
             int year = Integer.parseInt(dateParts[2]);
 
             YearMonth period = YearMonth.of(year, month);
-
-            if (!payrollPeriods.containsKey(period)) {
-                payrollPeriods.put(period, new double[2]);
-            }
+            payrollPeriods.putIfAbsent(period, new double[2]);
 
             LocalTime login = LocalTime.parse(data[4].trim(), timeFormat);
             LocalTime logout = LocalTime.parse(data[5].trim(), timeFormat);
@@ -268,10 +299,7 @@ public class MotorPHPayroll {
             }
         }
 
-        if (payrollPeriods.isEmpty()) {
-            System.out.println("\nNo attendance records found for employee #: " + empNum);
-            return;
-        }
+        displayEmployeeHeader(empNum);
 
         for (Map.Entry<YearMonth, double[]> entry : payrollPeriods.entrySet()) {
 
@@ -281,29 +309,31 @@ public class MotorPHPayroll {
 
             double firstGross = firstHalfHours * rate;
             double secondGross = secondHalfHours * rate;
+
             double monthlyGross = firstGross + secondGross;
 
             double sss = computeSSS(monthlyGross);
             double philHealth = computePhilHealth(monthlyGross);
             double pagIbig = computePagIbig(monthlyGross);
 
-            double taxableIncome = monthlyGross - (sss + philHealth + pagIbig);
+            double totalGovernmentDeductions = sss + philHealth + pagIbig;
+            double taxableIncome = monthlyGross - totalGovernmentDeductions;
             double withholdingTax = computeTax(taxableIncome);
 
-            double totalDeductions = sss + philHealth + pagIbig + withholdingTax;
+            double totalDeductions = totalGovernmentDeductions + withholdingTax;
+
+            double firstNet = firstGross;
             double secondNet = secondGross - totalDeductions;
 
             int daysInMonth = period.lengthOfMonth();
             String monthYear = formatMonthYear(period);
 
-            System.out.println("\n================================");
-            System.out.println("Employee #: " + empNum);
-            System.out.println("Payroll Period: " + monthYear);
+            System.out.println("\nPayroll Period: " + monthYear);
 
             System.out.println("\nCutoff Date: " + monthYear + " 1 to 15");
             System.out.println("Total Hours Worked: " + firstHalfHours);
             System.out.println("Gross Salary: " + firstGross);
-            System.out.println("Net Salary: " + firstGross);
+            System.out.println("Net Salary: " + firstNet);
 
             System.out.println("\nCutoff Date: " + monthYear + " 16 to " + daysInMonth);
             System.out.println("Total Hours Worked: " + secondHalfHours);
