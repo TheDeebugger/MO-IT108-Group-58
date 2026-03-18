@@ -14,12 +14,11 @@ import java.util.TreeMap;
 /**
  * MotorPH Payroll Processing System
  *
- * This program processes payroll using employee and attendance datasets.
- * It reads CSV records, computes working hours, calculates salaries,
- * applies government deductions, and displays payroll summaries.
+ * This program reads employee and attendance data from CSV files,
+ * displays employee information, and computes payroll based on
+ * attendance records and government deductions.
  *
- * The program follows a modular procedural design where each method
- * handles a specific payroll processing responsibility.
+ * The program follows a procedural design using one Java file only.
  */
 public class MotorPHPayroll {
 
@@ -27,43 +26,17 @@ public class MotorPHPayroll {
     static final String ATT_FILE = "resources/MotorPH_Employee Data - Attendance Record.csv";
     static final String CSV_SPLIT_REGEX = ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)";
 
-    static ArrayList<String[]> attendanceData = new ArrayList<>();
     static ArrayList<String[]> employeeData = new ArrayList<>();
+    static ArrayList<String[]> attendanceData = new ArrayList<>();
 
     /**
-     * Reads the attendance dataset once and stores all records.
-     * This prevents repeated file reading during payroll processing.
-     */
-    static void loadAttendanceData() {
-
-        attendanceData.clear();
-
-        try (BufferedReader br = new BufferedReader(new FileReader(ATT_FILE))) {
-
-            br.readLine();
-            String line;
-
-            while ((line = br.readLine()) != null) {
-                if (!line.trim().isEmpty()) {
-                    attendanceData.add(line.split(CSV_SPLIT_REGEX));
-                }
-            }
-
-        } catch (Exception e) {
-            System.out.println("Error loading attendance data: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Reads the employee dataset once and stores all records.
-     * This prevents repeated file reading during employee lookup.
+     * Loads all employee records from the employee CSV file.
      */
     static void loadEmployeeData() {
 
         employeeData.clear();
 
         try (BufferedReader br = new BufferedReader(new FileReader(EMP_FILE))) {
-
             br.readLine();
             String line;
 
@@ -79,14 +52,33 @@ public class MotorPHPayroll {
     }
 
     /**
+     * Loads all attendance records from the attendance CSV file.
+     */
+    static void loadAttendanceData() {
+
+        attendanceData.clear();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(ATT_FILE))) {
+            br.readLine();
+            String line;
+
+            while ((line = br.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    attendanceData.add(line.split(CSV_SPLIT_REGEX));
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println("Error loading attendance data: " + e.getMessage());
+        }
+    }
+
+    /**
      * Displays the employee menu.
-     * Employees can enter their employee number
-     * to view their personal information.
      */
     static void employeeMenu(Scanner sc) {
 
         while (true) {
-
             System.out.println("\n1. Enter your employee number");
             System.out.println("2. Exit\n");
 
@@ -107,13 +99,10 @@ public class MotorPHPayroll {
 
     /**
      * Displays the payroll staff menu.
-     * Payroll staff can compute payroll for
-     * one employee or all employees.
      */
     static void payrollMenu(Scanner sc) {
 
         while (true) {
-
             System.out.println("\n1. Process Payroll");
             System.out.println("2. Exit\n");
 
@@ -122,7 +111,6 @@ public class MotorPHPayroll {
             if (choice == 1) {
 
                 while (true) {
-
                     System.out.println("\n1. One employee");
                     System.out.println("2. All employees");
                     System.out.println("3. Exit\n");
@@ -130,7 +118,6 @@ public class MotorPHPayroll {
                     int subChoice = readMenuChoice(sc);
 
                     if (subChoice == 1) {
-
                         System.out.print("\nEnter employee number: ");
                         String empNum = sc.nextLine().trim();
 
@@ -160,7 +147,7 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Reads and validates numeric menu input.
+     * Reads numeric menu input safely.
      */
     static int readMenuChoice(Scanner sc) {
 
@@ -175,15 +162,12 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Retrieves employee information from the preloaded employee dataset.
-     *
-     * If the employee number cannot be found,
-     * the user can choose to enter another number or exit.
+     * Finds and displays employee information based on employee number.
+     * Returns the hourly rate if found.
      */
     static double processEmployeeInfo(String empNum, Scanner sc) {
 
         while (true) {
-
             String[] employee = findEmployeeByNumber(empNum);
 
             if (employee != null) {
@@ -232,7 +216,7 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Processes payroll for every employee in the dataset.
+     * Processes payroll for all employees in the employee dataset.
      */
     static void processAllEmployees() {
 
@@ -244,14 +228,10 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Computes payroll dynamically based on available attendance records.
+     * Computes payroll for one employee using dynamic payroll periods.
      *
-     * The program groups attendance by actual year and month found in the data,
-     * then applies two cutoffs:
-     * 1 to 15 and 16 to end of month.
-     *
-     * This allows future expansion when new months, years,
-     * employees, or attendance records are added.
+     * Attendance records are grouped by actual year and month found in the file.
+     * Deductions are computed using the combined first and second cutoff gross pay.
      */
     static void computePayroll(String empNum, double rate) {
 
@@ -271,17 +251,20 @@ public class MotorPHPayroll {
             int year = Integer.parseInt(dateParts[2]);
 
             YearMonth period = YearMonth.of(year, month);
-            payrollPeriods.putIfAbsent(period, new double[2]);
+
+            if (!payrollPeriods.containsKey(period)) {
+                payrollPeriods.put(period, new double[2]);
+            }
 
             LocalTime login = LocalTime.parse(data[4].trim(), timeFormat);
             LocalTime logout = LocalTime.parse(data[5].trim(), timeFormat);
 
-            double hours = computeHours(login, logout);
+            double hoursWorked = computeHours(login, logout);
 
             if (day <= 15) {
-                payrollPeriods.get(period)[0] += hours;
+                payrollPeriods.get(period)[0] += hoursWorked;
             } else {
-                payrollPeriods.get(period)[1] += hours;
+                payrollPeriods.get(period)[1] += hoursWorked;
             }
         }
 
@@ -293,22 +276,22 @@ public class MotorPHPayroll {
         for (Map.Entry<YearMonth, double[]> entry : payrollPeriods.entrySet()) {
 
             YearMonth period = entry.getKey();
-            double firstHalfHours = roundToSix(entry.getValue()[0]);
-            double secondHalfHours = roundToSix(entry.getValue()[1]);
+            double firstHalfHours = entry.getValue()[0];
+            double secondHalfHours = entry.getValue()[1];
 
-            double firstGross = roundToTwo(firstHalfHours * rate);
-            double secondGross = roundToTwo(secondHalfHours * rate);
-            double monthlyGross = roundToTwo(firstGross + secondGross);
+            double firstGross = firstHalfHours * rate;
+            double secondGross = secondHalfHours * rate;
+            double monthlyGross = firstGross + secondGross;
 
-            double sss = roundToTwo(computeSSS(monthlyGross));
-            double philhealth = roundToTwo(computePhilHealth(monthlyGross));
-            double pagibig = roundToTwo(computePagIbig(monthlyGross));
+            double sss = computeSSS(monthlyGross);
+            double philHealth = computePhilHealth(monthlyGross);
+            double pagIbig = computePagIbig(monthlyGross);
 
-            double taxableIncome = roundToTwo(monthlyGross - (sss + philhealth + pagibig));
-            double tax = roundToTwo(computeTax(taxableIncome));
+            double taxableIncome = monthlyGross - (sss + philHealth + pagIbig);
+            double withholdingTax = computeTax(taxableIncome);
 
-            double totalDeductions = roundToTwo(sss + philhealth + pagibig + tax);
-            double secondNet = roundToTwo(secondGross - totalDeductions);
+            double totalDeductions = sss + philHealth + pagIbig + withholdingTax;
+            double secondNet = secondGross - totalDeductions;
 
             int daysInMonth = period.lengthOfMonth();
             String monthYear = formatMonthYear(period);
@@ -318,38 +301,43 @@ public class MotorPHPayroll {
             System.out.println("Payroll Period: " + monthYear);
 
             System.out.println("\nCutoff Date: " + monthYear + " 1 to 15");
-            System.out.printf("Total Hours Worked: %.6f%n", firstHalfHours);
-            System.out.printf("Gross Salary: %.2f%n", firstGross);
-            System.out.printf("Net Salary: %.2f%n", firstGross);
+            System.out.println("Total Hours Worked: " + firstHalfHours);
+            System.out.println("Gross Salary: " + firstGross);
+            System.out.println("Net Salary: " + firstGross);
 
             System.out.println("\nCutoff Date: " + monthYear + " 16 to " + daysInMonth);
-            System.out.printf("Total Hours Worked: %.6f%n", secondHalfHours);
-            System.out.printf("Gross Salary: %.2f%n", secondGross);
-            System.out.printf("SSS: %.2f%n", sss);
-            System.out.printf("PhilHealth: %.2f%n", philhealth);
-            System.out.printf("Pag-IBIG: %.2f%n", pagibig);
-            System.out.printf("Income Tax: %.2f%n", tax);
-            System.out.printf("Total Deductions: %.2f%n", totalDeductions);
-            System.out.printf("Net Salary: %.2f%n", secondNet);
+            System.out.println("Total Hours Worked: " + secondHalfHours);
+            System.out.println("Gross Salary: " + secondGross);
+            System.out.println("SSS: " + sss);
+            System.out.println("PhilHealth: " + philHealth);
+            System.out.println("Pag-IBIG: " + pagIbig);
+            System.out.println("Income Tax: " + withholdingTax);
+            System.out.println("Total Deductions: " + totalDeductions);
+            System.out.println("Net Salary: " + secondNet);
         }
     }
 
     /**
-     * Converts login and logout times into valid payable hours.
+     * Computes payable work hours between 8:00 AM and 5:00 PM.
      *
-     * Business rules:
-     * - Work schedule is 8:00 AM to 5:00 PM
-     * - Grace period is until 8:10 AM
-     * - Maximum payable hours is 8
-     * - A one-hour break is deducted when applicable
+     * If the employee logs in within the 10-minute grace period,
+     * the login time is treated as 8:00 AM.
+     * If the employee logs in beyond the grace period,
+     * the actual login time is used.
+     * Time beyond 5:00 PM is not counted.
+     * A one-hour lunch break is deducted.
      */
     static double computeHours(LocalTime login, LocalTime logout) {
 
-        LocalTime grace = LocalTime.of(8, 10);
         LocalTime officialStart = LocalTime.of(8, 0);
+        LocalTime graceLimit = LocalTime.of(8, 10);
         LocalTime officialEnd = LocalTime.of(17, 0);
 
         if (login.isBefore(officialStart)) {
+            login = officialStart;
+        }
+
+        if (!login.isAfter(graceLimit)) {
             login = officialStart;
         }
 
@@ -357,28 +345,25 @@ public class MotorPHPayroll {
             logout = officialEnd;
         }
 
-        long minutesWorked = Duration.between(login, logout).toMinutes();
-
-        if (minutesWorked <= 0) {
+        if (!logout.isAfter(login)) {
             return 0;
         }
 
-        if (minutesWorked > 60) {
-            minutesWorked -= 60;
+        double hoursWorked = Duration.between(login, logout).toMinutes() / 60.0;
+
+        if (hoursWorked > 1) {
+            hoursWorked -= 1;
         }
 
-        double hours = minutesWorked / 60.0;
-        hours = roundToSix(hours);
-
-        if (!login.isAfter(grace) && !logout.isBefore(officialEnd)) {
-            return 8.0;
+        if (hoursWorked < 0) {
+            return 0;
         }
 
-        return Math.min(hours, 8.0);
+        return hoursWorked;
     }
 
     /**
-     * Computes SSS contribution based on compensation range.
+     * Computes SSS contribution based on monthly gross salary.
      */
     static double computeSSS(double salary) {
 
@@ -430,7 +415,7 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Computes PhilHealth employee share.
+     * Computes PhilHealth employee share based on monthly gross salary.
      */
     static double computePhilHealth(double salary) {
 
@@ -448,7 +433,7 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Computes Pag-IBIG employee contribution.
+     * Computes Pag-IBIG employee contribution based on monthly gross salary.
      */
     static double computePagIbig(double salary) {
 
@@ -460,7 +445,11 @@ public class MotorPHPayroll {
             contribution = salary * 0.02;
         }
 
-        return Math.min(contribution, 100.00);
+        if (contribution > 100) {
+            return 100;
+        }
+
+        return contribution;
     }
 
     /**
@@ -484,47 +473,33 @@ public class MotorPHPayroll {
     }
 
     /**
-     * Formats a YearMonth value into a readable month-year label.
+     * Formats a YearMonth into a readable month-year label.
      */
     static String formatMonthYear(YearMonth period) {
-        String month = period.getMonth().toString().charAt(0) +
-                period.getMonth().toString().substring(1).toLowerCase();
-        return month + " " + period.getYear();
-    }
 
-    /**
-     * Rounds a value to two decimal places.
-     */
-    static double roundToTwo(double value) {
-        return Math.round(value * 100.0) / 100.0;
-    }
+        String month = period.getMonth().toString();
+        String formattedMonth = month.substring(0, 1) + month.substring(1).toLowerCase();
 
-    /**
-     * Rounds a value to six decimal places.
-     */
-    static double roundToSix(double value) {
-        return Math.round(value * 1_000_000.0) / 1_000_000.0;
+        return formattedMonth + " " + period.getYear();
     }
 
     /**
      * Program entry point.
-     * Handles user authentication
-     * and redirects the user to the correct menu.
      */
     public static void main(String[] args) {
 
         Scanner sc = new Scanner(System.in);
 
-        loadAttendanceData();
         loadEmployeeData();
+        loadAttendanceData();
 
         while (true) {
 
             System.out.print("Enter username: ");
-            String username = sc.nextLine().toLowerCase().trim();
+            String username = sc.nextLine().trim().toLowerCase();
 
             System.out.print("Enter password: ");
-            String password = sc.nextLine();
+            String password = sc.nextLine().trim();
 
             boolean validUser = username.equals("employee") || username.equals("payroll_staff");
             boolean validPassword = password.equals("12345");
