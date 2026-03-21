@@ -25,7 +25,24 @@ public class MotorPHPayroll {
     static final String EMP_FILE = "resources/MotorPH_Employee Data - Employee Details.csv";
     static final String ATT_FILE = "resources/MotorPH_Employee Data - Attendance Record.csv";
     static final String CSV_SPLIT_REGEX = ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)";
+    
+    static final double[] SSS_RANGES = {
+        3250, 3750, 4250, 4750, 5250, 5750, 6250, 6750, 7250, 7750,
+        8250, 8750, 9250, 9750, 10250, 10750, 11250, 11750, 12250, 12750,
+        13250, 13750, 14250, 14750, 15250, 15750, 16250, 16750, 17250, 17750,
+        18250, 18750, 19250, 19750, 20250, 20750, 21250, 21750, 22250, 22750,
+        23250, 23750, 24250, 24750
+    };
 
+    static final double[] SSS_VALUES = {
+        135.00, 157.50, 180.00, 202.50, 225.00, 247.50, 270.00, 292.50, 315.00, 337.50,
+        360.00, 382.50, 405.00, 427.50, 450.00, 472.50, 495.00, 517.50, 540.00, 562.50,
+        585.00, 607.50, 630.00, 652.50, 675.00, 697.50, 720.00, 742.50, 765.00, 787.50,
+        810.00, 832.50, 855.00, 877.50, 900.00, 922.50, 945.00, 967.50, 990.00, 1012.50,
+        1035.00, 1057.50, 1080.00, 1102.50
+    };
+
+    
     static ArrayList<String[]> employeeData = new ArrayList<>();
     static ArrayList<String[]> attendanceData = new ArrayList<>();
 
@@ -89,8 +106,10 @@ public class MotorPHPayroll {
                 String empNum = sc.nextLine().trim();
                 processEmployeeInfo(empNum, sc, true);
                 break;
+                
             } else if (choice == 2) {
                 break;
+                
             } else {
                 System.out.println("\nInput error: Please input 1 or 2 and try again.");
             }
@@ -151,16 +170,13 @@ public class MotorPHPayroll {
      */
     static int readMenuChoice(Scanner sc) {
 
-        while (true) {
-            String input = sc.nextLine().trim();
+        String input = sc.nextLine().trim();
 
-            try {
-                return Integer.parseInt(input);
-            } catch (NumberFormatException e) {
-                System.out.println("\nInput error: " + e.getMessage());
-                System.out.print("\nPlease enter a valid number: ");
-                return -1;
-            }
+        try {
+            return Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            System.out.println("\nInput error: " + e.getMessage());
+            return -1;
         }
     }
 
@@ -397,51 +413,13 @@ public class MotorPHPayroll {
      */
     static double computeSSS(double salary) {
 
-        if (salary < 3250) return 135.00;
-        else if (salary <= 3750) return 157.50;
-        else if (salary <= 4250) return 180.00;
-        else if (salary <= 4750) return 202.50;
-        else if (salary <= 5250) return 225.00;
-        else if (salary <= 5750) return 247.50;
-        else if (salary <= 6250) return 270.00;
-        else if (salary <= 6750) return 292.50;
-        else if (salary <= 7250) return 315.00;
-        else if (salary <= 7750) return 337.50;
-        else if (salary <= 8250) return 360.00;
-        else if (salary <= 8750) return 382.50;
-        else if (salary <= 9250) return 405.00;
-        else if (salary <= 9750) return 427.50;
-        else if (salary <= 10250) return 450.00;
-        else if (salary <= 10750) return 472.50;
-        else if (salary <= 11250) return 495.00;
-        else if (salary <= 11750) return 517.50;
-        else if (salary <= 12250) return 540.00;
-        else if (salary <= 12750) return 562.50;
-        else if (salary <= 13250) return 585.00;
-        else if (salary <= 13750) return 607.50;
-        else if (salary <= 14250) return 630.00;
-        else if (salary <= 14750) return 652.50;
-        else if (salary <= 15250) return 675.00;
-        else if (salary <= 15750) return 697.50;
-        else if (salary <= 16250) return 720.00;
-        else if (salary <= 16750) return 742.50;
-        else if (salary <= 17250) return 765.00;
-        else if (salary <= 17750) return 787.50;
-        else if (salary <= 18250) return 810.00;
-        else if (salary <= 18750) return 832.50;
-        else if (salary <= 19250) return 855.00;
-        else if (salary <= 19750) return 877.50;
-        else if (salary <= 20250) return 900.00;
-        else if (salary <= 20750) return 922.50;
-        else if (salary <= 21250) return 945.00;
-        else if (salary <= 21750) return 967.50;
-        else if (salary <= 22250) return 990.00;
-        else if (salary <= 22750) return 1012.50;
-        else if (salary <= 23250) return 1035.00;
-        else if (salary <= 23750) return 1057.50;
-        else if (salary <= 24250) return 1080.00;
-        else if (salary <= 24750) return 1102.50;
-        else return 1125.00;
+        for (int i = 0; i < SSS_RANGES.length; i++) {
+            if (salary <= SSS_RANGES[i]) {
+                return SSS_VALUES[i];
+            }
+        }
+
+        return 1125.00;
     }
 
     /**
