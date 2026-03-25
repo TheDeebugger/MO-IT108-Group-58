@@ -11,21 +11,12 @@ import java.util.Map;
 import java.util.Scanner;
 import java.util.TreeMap;
 
-/**
- * MotorPH Payroll Processing System
- *
- * This program reads employee and attendance data from CSV files,
- * displays employee information, and computes payroll based on
- * attendance records and government deductions.
- *
- * The program follows a procedural design using one Java file only.
- */
 public class MotorPHPayroll {
 
     static final String EMP_FILE = "resources/MotorPH_Employee Data - Employee Details.csv";
     static final String ATT_FILE = "resources/MotorPH_Employee Data - Attendance Record.csv";
     static final String CSV_SPLIT_REGEX = ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)";
-    
+
     static final double[] SSS_RANGES = {
         3250, 3750, 4250, 4750, 5250, 5750, 6250, 6750, 7250, 7750,
         8250, 8750, 9250, 9750, 10250, 10750, 11250, 11750, 12250, 12750,
@@ -42,7 +33,6 @@ public class MotorPHPayroll {
         1035.00, 1057.50, 1080.00, 1102.50
     };
 
-    
     static ArrayList<String[]> employeeData = new ArrayList<>();
     static ArrayList<String[]> attendanceData = new ArrayList<>();
 
@@ -50,7 +40,6 @@ public class MotorPHPayroll {
      * Loads all employee records from the employee CSV file.
      */
     static void loadEmployeeData() {
-
         employeeData.clear();
 
         try (BufferedReader br = new BufferedReader(new FileReader(EMP_FILE))) {
@@ -62,7 +51,6 @@ public class MotorPHPayroll {
                     employeeData.add(line.split(CSV_SPLIT_REGEX));
                 }
             }
-
         } catch (Exception e) {
             System.out.println("Error loading employee data: " + e.getMessage());
         }
@@ -72,7 +60,6 @@ public class MotorPHPayroll {
      * Loads all attendance records from the attendance CSV file.
      */
     static void loadAttendanceData() {
-
         attendanceData.clear();
 
         try (BufferedReader br = new BufferedReader(new FileReader(ATT_FILE))) {
@@ -84,99 +71,116 @@ public class MotorPHPayroll {
                     attendanceData.add(line.split(CSV_SPLIT_REGEX));
                 }
             }
-
         } catch (Exception e) {
             System.out.println("Error loading attendance data: " + e.getMessage());
         }
     }
 
     /**
-     * Displays the employee menu.
-     */
-    static void employeeMenu(Scanner sc) {
-
-        while (true) {
-            System.out.println("\n1. Enter your employee number");
-            System.out.println("2. Exit\n");
-
-            int choice = readMenuChoice(sc);
-
-            if (choice == 1) {
-                System.out.print("\nEnter employee number: ");
-                String empNum = sc.nextLine().trim();
-                processEmployeeInfo(empNum, sc, true);
-                break;
-                
-            } else if (choice == 2) {
-                break;
-                
-            } else {
-                System.out.println("\nInput error: Please input 1 or 2 and try again.");
-            }
-        }
-    }
-
-    /**
-     * Displays the payroll staff menu.
-     */
-    static void payrollMenu(Scanner sc) {
-
-        while (true) {
-            System.out.println("\n1. Process Payroll");
-            System.out.println("2. Exit\n");
-
-            int choice = readMenuChoice(sc);
-
-            if (choice == 1) {
-
-                while (true) {
-                    System.out.println("\n1. One employee");
-                    System.out.println("2. All employees");
-                    System.out.println("3. Exit\n");
-
-                    int subChoice = readMenuChoice(sc);
-
-                    if (subChoice == 1) {
-                        System.out.print("\nEnter employee number: ");
-                        String empNum = sc.nextLine().trim();
-
-                        double rate = processEmployeeInfo(empNum, sc, false);
-
-                        if (rate != -1) {
-                            computePayroll(empNum, rate);
-                        }
-                        return;
-
-                    } else if (subChoice == 2) {
-                        processAllEmployees();
-                        return;
-                    } else if (subChoice == 3) {
-                        return;
-                    } else {
-                        System.out.println("\nInput error: Please input 1, 2, or 3 and try again.");
-                    }
-                }
-
-            } else if (choice == 2) {
-                return;
-            } else {
-                System.out.println("\nInput error: Please input 1 or 2 and try again.");
-            }
-        }
-    }
-
-    /**
      * Reads numeric menu input safely.
+     * If the input is not numeric, the program shows the Java error message
+     * and terminates.
      */
     static int readMenuChoice(Scanner sc) {
-
         String input = sc.nextLine().trim();
 
         try {
             return Integer.parseInt(input);
         } catch (NumberFormatException e) {
-            System.out.println("\nInput error: " + e.getMessage());
+            System.out.println("Input error: " + e.getMessage());
+            System.exit(0);
             return -1;
+        }
+    }
+
+    /**
+     * Displays the employee menu.
+     * Invalid menu choice terminates the program.
+     */
+    static void employeeMenu(Scanner sc) {
+        System.out.println("\n1. Enter your employee number");
+        System.out.println("2. Exit\n");
+
+        int choice = readMenuChoice(sc);
+
+        if (choice == 1) {
+            System.out.print("\nEnter employee number: ");
+            String input = sc.nextLine().trim();
+
+            int empNumber;
+
+            try {
+                empNumber = Integer.parseInt(input);
+            } catch (NumberFormatException e) {
+                System.out.println("Input error: " + e.getMessage());
+                System.exit(0);
+                return;
+            }
+
+            String empNum = String.valueOf(empNumber);
+            processEmployeeInfo(empNum, true);
+            
+        } else if (choice == 2) {
+            System.exit(0);
+            
+        } else {
+            System.out.println("Input error: Invalid Input. Program terminated.");
+            System.exit(0);
+            
+        }
+    }
+
+    /**
+     * Displays the payroll staff menu.
+     * Invalid menu choice terminates the program.
+     */
+    static void payrollMenu(Scanner sc) {
+        System.out.println("\n1. Process Payroll");
+        System.out.println("2. Exit\n");
+
+        int choice = readMenuChoice(sc);
+
+        if (choice == 1) {
+            System.out.println("\n1. One employee");
+            System.out.println("2. All employees");
+            System.out.println("3. Exit\n");
+
+            int subChoice = readMenuChoice(sc);
+
+            if (subChoice == 1) {
+                System.out.print("\nEnter employee number: ");
+                String input = sc.nextLine().trim();
+
+                int empNumber;
+
+                try {
+                    empNumber = Integer.parseInt(input);
+                } catch (NumberFormatException e) {
+                    System.out.println("Input error: " + e.getMessage());
+                    System.exit(0);
+                    return;
+                }
+
+                String empNum = String.valueOf(empNumber);
+                double rate = processEmployeeInfo(empNum, false);
+
+                if (rate != -1) {
+                    computePayroll(empNum, rate);
+                }
+            } else if (subChoice == 2) {
+                processAllEmployees();
+            } else if (subChoice == 3) {
+                System.exit(0);
+            } else {
+                System.out.println("Input error: Invalid Input. Program terminated.");
+                System.exit(0);
+            }
+
+        } else if (choice == 2) {
+            System.exit(0);
+        } else {
+            System.out.println("Input error: Invalid Input. Program terminated.");
+            System.exit(0);
         }
     }
 
@@ -185,49 +189,32 @@ public class MotorPHPayroll {
      * Returns the hourly rate if found.
      * The employee details are displayed only when requested.
      */
-    static double processEmployeeInfo(String empNum, Scanner sc, boolean showDetails) {
+    static double processEmployeeInfo(String empNum, boolean showDetails) {
+        String[] employee = findEmployeeByNumber(empNum);
 
-        while (true) {
-            String[] employee = findEmployeeByNumber(empNum);
+        if (employee != null) {
+            String firstName = employee[2].trim();
+            String lastName = employee[1].trim();
+            String birthday = employee[3].trim();
+            double hourlyRate = Double.parseDouble(employee[18].trim());
 
-            if (employee != null) {
-                String firstName = employee[2].trim();
-                String lastName = employee[1].trim();
-                String birthday = employee[3].trim();
-                double hourlyRate = Double.parseDouble(employee[18].trim());
-
-                if (showDetails) {
-                    System.out.println("\n--------------------------------");
-                    System.out.println("Employee #: " + empNum);
-                    System.out.println("Employee Name: " + lastName + ", " + firstName);
-                    System.out.println("Birthday: " + birthday);
-                }
-
-                return hourlyRate;
+            if (showDetails) {
+                System.out.println("\nEmployee #: " + empNum);
+                System.out.println("Employee Name: " + lastName + ", " + firstName);
+                System.out.println("Birthday: " + birthday);
             }
 
-            System.out.println("\nEmployee number not found.");
-            System.out.println("\n1. Enter again");
-            System.out.println("2. Exit\n");
-
-            int choice = readMenuChoice(sc);
-
-            if (choice == 1) {
-                System.out.print("\nEnter employee number: ");
-                empNum = sc.nextLine().trim();
-            } else if (choice == 2) {
-                return -1;
-            } else {
-                System.out.println("\nInput error: Please input 1 or 2 and try again.");
-            }
+            return hourlyRate;
         }
+
+        System.out.println("Employee number does not exist.");
+        return -1;
     }
 
     /**
      * Returns the employee record that matches the given employee number.
      */
     static String[] findEmployeeByNumber(String empNum) {
-
         for (String[] employee : employeeData) {
             if (employee[0].trim().equals(empNum)) {
                 return employee;
@@ -241,7 +228,6 @@ public class MotorPHPayroll {
      * Displays the employee header before payroll computation.
      */
     static void displayEmployeeHeader(String empNum) {
-
         String[] employee = findEmployeeByNumber(empNum);
 
         if (employee != null) {
@@ -261,7 +247,6 @@ public class MotorPHPayroll {
      * Processes payroll for all employees in the employee dataset.
      */
     static void processAllEmployees() {
-
         for (String[] employee : employeeData) {
             String empNum = employee[0].trim();
             double hourlyRate = Double.parseDouble(employee[18].trim());
@@ -277,7 +262,6 @@ public class MotorPHPayroll {
      * Deductions are computed using the combined first and second cutoff gross pay.
      */
     static void computePayroll(String empNum, double rate) {
-
         DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("H:mm");
         TreeMap<YearMonth, double[]> payrollPeriods = new TreeMap<>();
 
@@ -289,7 +273,6 @@ public class MotorPHPayroll {
         }
 
         for (String[] data : attendanceData) {
-
             if (!data[0].trim().equals(empNum)) {
                 continue;
             }
@@ -318,14 +301,12 @@ public class MotorPHPayroll {
         displayEmployeeHeader(empNum);
 
         for (Map.Entry<YearMonth, double[]> entry : payrollPeriods.entrySet()) {
-
             YearMonth period = entry.getKey();
             double firstHalfHours = entry.getValue()[0];
             double secondHalfHours = entry.getValue()[1];
 
             double firstGross = firstHalfHours * rate;
             double secondGross = secondHalfHours * rate;
-
             double monthlyGross = firstGross + secondGross;
 
             double sss = computeSSS(monthlyGross);
@@ -335,7 +316,6 @@ public class MotorPHPayroll {
             double totalGovernmentDeductions = sss + philHealth + pagIbig;
             double taxableIncome = monthlyGross - totalGovernmentDeductions;
             double withholdingTax = computeTax(taxableIncome);
-
             double totalDeductions = totalGovernmentDeductions + withholdingTax;
 
             double firstNet = firstGross;
@@ -357,7 +337,7 @@ public class MotorPHPayroll {
             System.out.println("SSS: " + sss);
             System.out.println("PhilHealth: " + philHealth);
             System.out.println("Pag-IBIG: " + pagIbig);
-            System.out.println("Income Tax: " + withholdingTax);
+            System.out.println("Tax: " + withholdingTax);
             System.out.println("Total Deductions: " + totalDeductions);
             System.out.println("Net Salary: " + secondNet);
         }
@@ -374,7 +354,6 @@ public class MotorPHPayroll {
      * A one-hour lunch break is deducted.
      */
     static double computeHours(LocalTime login, LocalTime logout) {
-
         LocalTime officialStart = LocalTime.of(8, 0);
         LocalTime graceLimit = LocalTime.of(8, 10);
         LocalTime officialEnd = LocalTime.of(17, 0);
@@ -412,7 +391,6 @@ public class MotorPHPayroll {
      * Computes SSS contribution based on monthly gross salary.
      */
     static double computeSSS(double salary) {
-
         for (int i = 0; i < SSS_RANGES.length; i++) {
             if (salary <= SSS_RANGES[i]) {
                 return SSS_VALUES[i];
@@ -426,7 +404,6 @@ public class MotorPHPayroll {
      * Computes PhilHealth employee share based on monthly gross salary.
      */
     static double computePhilHealth(double salary) {
-
         double premium;
 
         if (salary <= 10000) {
@@ -444,7 +421,6 @@ public class MotorPHPayroll {
      * Computes Pag-IBIG employee contribution based on monthly gross salary.
      */
     static double computePagIbig(double salary) {
-
         double contribution;
 
         if (salary <= 1500) {
@@ -464,7 +440,6 @@ public class MotorPHPayroll {
      * Computes withholding tax based on taxable income.
      */
     static double computeTax(double taxableIncome) {
-
         if (taxableIncome <= 20832) {
             return 0;
         } else if (taxableIncome < 33333) {
@@ -484,7 +459,6 @@ public class MotorPHPayroll {
      * Formats a YearMonth into a readable month-year label.
      */
     static String formatMonthYear(YearMonth period) {
-
         String month = period.getMonth().toString();
         String formattedMonth = month.substring(0, 1) + month.substring(1).toLowerCase();
 
@@ -495,35 +469,30 @@ public class MotorPHPayroll {
      * Program entry point.
      */
     public static void main(String[] args) {
-
         Scanner sc = new Scanner(System.in);
 
         loadEmployeeData();
         loadAttendanceData();
 
-        while (true) {
+        System.out.print("Enter username: ");
+        String username = sc.nextLine().trim().toLowerCase();
 
-            System.out.print("Enter username: ");
-            String username = sc.nextLine().trim().toLowerCase();
+        System.out.print("Enter password: ");
+        String password = sc.nextLine().trim();
 
-            System.out.print("Enter password: ");
-            String password = sc.nextLine().trim();
+        boolean validUser = username.equals("employee") || username.equals("payroll_staff");
+        boolean validPassword = password.equals("12345");
 
-            boolean validUser = username.equals("employee") || username.equals("payroll_staff");
-            boolean validPassword = password.equals("12345");
+        if (!validUser || !validPassword) {
+            System.out.println("Incorrect username and/or password.");
+            sc.close();
+            return;
+        }
 
-            if (!validUser || !validPassword) {
-                System.out.println("Incorrect username and/or password.\n");
-                continue;
-            }
-
-            if (username.equals("employee")) {
-                employeeMenu(sc);
-            } else {
-                payrollMenu(sc);
-            }
-
-            break;
+        if (username.equals("employee")) {
+            employeeMenu(sc);
+        } else {
+            payrollMenu(sc);
         }
 
         sc.close();
