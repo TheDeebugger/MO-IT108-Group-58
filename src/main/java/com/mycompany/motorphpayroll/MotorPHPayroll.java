@@ -323,15 +323,18 @@ public class MotorPHPayroll {
 
             int daysInMonth = period.lengthOfMonth();
             String monthYear = formatMonthYear(period);
+            
+            String monthOnly = period.getMonth().toString();
+            monthOnly = monthOnly.substring(0, 1) + monthOnly.substring(1).toLowerCase();
 
             System.out.println("\nPayroll Period: " + monthYear);
 
-            System.out.println("\nCutoff Date: " + monthYear + " 1 to 15");
+            System.out.println("\nCutoff Date: " + monthOnly + " 1 to 15");
             System.out.println("Total Hours Worked: " + firstHalfHours);
             System.out.println("Gross Salary: " + firstGross);
             System.out.println("Net Salary: " + firstNet);
 
-            System.out.println("\nCutoff Date: " + monthYear + " 16 to " + daysInMonth);
+            System.out.println("\nCutoff Date: " + monthOnly + " 16 to " + daysInMonth);
             System.out.println("Total Hours Worked: " + secondHalfHours);
             System.out.println("Gross Salary: " + secondGross);
             System.out.println("SSS: " + sss);
